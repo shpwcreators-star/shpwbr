@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SHPW - She-Ra Streaming</title>
+  <style>
+    /* --- CONFIGURAÇÕES GERAIS --- */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: sans-serif;
+      overflow-x: hidden;
+      width: 100%;
+      /* Remove a propriedade 'user-select' global que estava travando os cliques */
+      -webkit-tap-highlight-color: transparent !important;
+    }
+   
+    /* Bloqueia seleção azul e arrasto chato APENAS nas imagens, sem afetar cliques */
+    img {
+      -webkit-user-drag: none;
+      user-drag: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+/* Tela de Carregamento Dourada Absoluta e Infinita */
+.gold-loader {
+  position: fixed; 
+  top: 0; 
+  left: 0; 
+  width: 100vw; 
+  height: 100vh;
+  background: linear-gradient(45deg, #FFD700, #DAA520, #FFD700);
+  z-index: 999999; /* Fica por cima de absolutamente tudo */
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+  pointer-events: auto; 
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  overflow: hidden; /* Garante que nada vaze dentro dela */
+}
+
+.gold-loader.carregado {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-content {
+  max-width: 85%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.adora-img {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  object-fit: cover;
+}
+
+.loader-text {
+  color: #ffffff;
+  font-family: sans-serif;
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.4);
+  margin: 0;
+  line-height: 1.4;
+}
+
+    @keyframes fadeOut { 0% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+    /* --- SISTEMA DE SEÇÕES --- */
+    .secao-shpw {
+      display: none;
+      opacity: 0;
+      transition: opacity 0.3s ease-in-out;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .secao-shpw.ativa { display: block; }
+    .secao-shpw.fade-in { opacity: 1; }
+
+    /* --- HOME / GRADE DE TEMPORADAS (2 POR LINHA) --- */
+    .header-container { 
+      text-align: center; 
+      margin: 25px auto; 
+      padding: 0 15px;
+      box-sizing: border-box;
+    }
+    .logo-destaque { width: 100%; max-width: 220px; margin: 0 auto 15px auto; display: block; cursor: pointer; }
+    .titulo-principal { 
+      color: #FFD700; 
+      font-size: 20px; 
+      font-weight: bold; 
+      text-shadow: 0 0 12px rgba(255, 215, 0, 0.4); 
+      margin: 5px 0; 
+      line-height: 1.3;
+    }
+    .subtitulo { color: #ffffff; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 20px; }
+
+    .container-geral { 
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%; 
+      padding: 0 12px; 
+      box-sizing: border-box;
+    }
+    .item-temporada { 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      text-decoration: none; 
+      cursor: pointer;
+      width: 48%; 
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    .item-temporada-5 { 
+      width: 48%; 
+      margin: 0 auto; 
+    }
+
+    .titulo-temp { color: #FFD700; font-weight: bold; margin-bottom: 6px; font-size: 14px; text-align: center; }
+    
+    .poster-wrapper {
+      position: relative;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    .poster-clean { width: 100%; height: auto; display: block; border-radius: 10px; transition: transform 0.2s; }
+    .item-temporada:not(.item-bloqueado):hover .poster-clean { transform: scale(1.02); }
+
+    .item-bloqueado { cursor: not-allowed !important; }
+    .item-bloqueado .poster-clean { filter: grayscale(100%) brightness(0.7); }
+
+    
+    .texto-breve {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      color: #FFD700; font-size: 13px; font-weight: bold; text-transform: uppercase;
+      text-shadow: 0 0 6px rgba(0,0,0,1); text-align: center; width: 90%; pointer-events: none;
+    }
+
+    /* --- LISTA DE EPISÓDIOS --- */
+    .header-temporada { 
+      text-align: center; margin-bottom: 20px; padding: 15px; border-bottom: 2px solid #dfb119; box-sizing: border-box;
+    }
+    .titulo-temp-pag { color: #dfb119; font-size: 24px; font-weight: bold; margin: 0 0 8px 0; text-transform: uppercase; }
+    .desc-temp { color: #e0e0e0; font-size: 13px; line-height: 1.4; max-width: 500px; margin: 0 auto; font-style: italic; }
+    .info-bar { display: flex; justify-content: center; gap: 15px; margin-top: 15px; color: #dfb119; font-size: 11px; font-weight: bold; }
+    .flag-icon { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; vertical-align: middle; border: 1px solid #dfb119; margin: 0 2px; }
+    
+    .grid-episodios { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); 
+      gap: 15px; 
+      padding: 15px; 
+      box-sizing: border-box; 
+      width: 100%;
+    }
+    
+    .card-ep { 
+      background: linear-gradient(145deg, #1a1a1a, #0d0d0d); border-radius: 10px; padding: 12px; border: 1px solid #333;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5); text-decoration: none; color: white; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; cursor: pointer;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    .card-ep:not(.item-bloqueado):hover { border-color: #dfb119; }
+    
+    .img-ep { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; display: block; margin-bottom: 10px; border: 1px solid #444; }
+    
+    .card-ep.item-bloqueado { border-style: dashed; border-color: #444; cursor: not-allowed !important; }
+    .card-ep.item-bloqueado .img-ep { filter: grayscale(100%) brightness(0.7); }
+
+    
+    .nome-ep { font-weight: bold; font-size: 14px; margin-bottom: 6px; line-height: 1.3; display: block; }
+    .meta-info { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 8px; }
+    .status-tag { background: #222; padding: 3px 8px; border-radius: 4px; font-size: 10px; color: #bbb; border: 1px solid #444; }
+    .duracao { font-size: 10px; color: #888; }
+</style>
+<style>
+    /* --- PLAYER INTERNO --- */
+    .player-section-container { padding: 15px; text-align: center; max-width: 650px; margin: 0 auto; box-sizing: border-box; }
+    .btn-audio { background: none; border-radius: 50%; cursor: pointer; padding: 0; width: 40px; height: 40px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid transparent; -webkit-tap-highlight-color: transparent !important; }
+    
+    @keyframes mudaCorBorda {
+        0% { border-color: #8a2be2; box-shadow: 0 0 8px rgba(138, 43, 226, 0.4); }
+        50% { border-color: #dfb119; box-shadow: 0 0 8px rgba(223, 177, 25, 0.4); }
+        100% { border-color: #8a2be2; box-shadow: 0 0 8px rgba(138, 43, 226, 0.4); }
+    }
+    .moldura-animada { 
+      position: relative; 
+      width: 100%; 
+      background: #000; 
+      border-radius: 8px; 
+      overflow: hidden; 
+      border: 4px solid #8a2be2; 
+      animation: mudaCorBorda 4s infinite ease-in-out; 
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    
+    .video-player-element, .shbow-custom-controls, .shpw-progress-container, .shpw-btn-control {
+      -webkit-tap-highlight-color: transparent !important;
+      outline: none !important;
+    }
+
+    .video-player-element { width: 100%; display: block; cursor: pointer; }
+    .btn-voltar { background: rgba(223, 177, 25, 0.1); color: #dfb119; border: 1px solid #dfb119; padding: 6px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-bottom: 12px; text-transform: uppercase; font-size: 11px; -webkit-tap-highlight-color: transparent !important; }
+
+    /* SELETORES PLAYER E AVISO */
+    .container-seletores-player { display: flex; justify-content: center; gap: 10px; margin: 15px 0 5px 0; }
+    .btn-seletor-player { background: #111; color: #bbb; border: 2px solid #444; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px; text-transform: uppercase; transition: all 0.2s; -webkit-tap-highlight-color: transparent !important; }
+    .btn-seletor-player.ativo { border-color: #dfb119; color: #dfb119; background: rgba(223, 177, 25, 0.1); box-shadow: 0 0 8px rgba(223,177,25,0.2); }
+    .aviso-player-leve { color: #aaa; font-size: 11px; font-style: italic; margin-bottom: 15px; display: block; text-align: center; padding: 0 10px; }
+
+    /* --- BARRA CONTROLES ESTILO CNBR --- */
+    .shpw-custom-controls {
+        position: absolute; bottom: 0; left: 0; width: 100%;
+        background: linear-gradient(0deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.5) 70%, rgba(0,0,0,0) 100%);
+        display: flex; flex-direction: column; padding: 12px 10px; box-sizing: border-box;
+        z-index: 10; opacity: 1; transform: translateY(0);
+        transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .shpw-custom-controls.escondido {
+        opacity: 0;
+        transform: translateY(10px);
+        pointer-events: none;
+    }
+    .shpw-controls-row-1 { width: 100%; display: flex; align-items: center; margin-bottom: 8px; }
+    .shpw-controls-row-2 { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+    
+    /* Barra de Progresso Macia */
+    .shpw-progress-container { 
+      flex-grow: 1; 
+      height: 14px; 
+      background: rgba(255,255,255,0.2); 
+      border-radius: 7px; 
+      cursor: pointer; 
+      position: relative; 
+      display: flex; 
+      align-items: center; 
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    .shpw-progress-bar { height: 6px; width: 0%; background: linear-gradient(90deg, #8a2be2, #dfb119); border-radius: 3px; pointer-events: none; }
+    .shpw-progress-handle { position: absolute; left: 0%; width: 16px; height: 16px; background: #dfb119; border-radius: 50%; transform: translateX(-50%); box-shadow: 0 0 8px #8a2be2; pointer-events: none; transition: transform 0.1s; }
+    
+    .shpw-progress-container:active .shpw-progress-handle { transform: translateX(-50%) scale(1.3); }
+
+    .shpw-btn-control { background: none; border: none; cursor: pointer; padding: 4px 10px; display: flex; align-items: center; justify-content: center; outline: none; transition: transform 0.1s; -webkit-tap-highlight-color: transparent !important; }
+    .shpw-btn-control:active { transform: scale(0.9); }
+    
+    .icone-play { width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 13px solid #dfb119; margin-left: 2px; }
+    .icone-pause { display: flex; gap: 3px; width: 12px; height: 14px; }
+    .icone-pause::before, .icone-pause::after { content: ''; display: block; width: 4px; height: 100%; background: #dfb119; }
+    
+    .icone-fullscreen-shpw { 
+      width: 16px; 
+      height: 16px; 
+      border: 2px dashed #8a2be2; 
+      border-radius: 4px; 
+      position: relative; 
+      box-sizing: border-box; 
+      animation: quebraVisual 2s infinite linear;
+    }
+    @keyframes quebraVisual {
+      0% { border-color: #8a2be2; transform: rotate(0deg); }
+      50% { border-color: #dfb119; transform: scale(1.1); }
+      100% { border-color: #8a2be2; transform: rotate(360deg); }
+    }
+    
+    .shpw-time-display { color: #ffffff; font-size: 12px; font-family: monospace; margin-left: 8px; font-weight: bold; }
+
+    /* TELA CHEIA CINEMA */
+    .moldura-animada:fullscreen {
+      width: 100vw !important;
+      height: 100vh !important;
+      background: #000000 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      border: none !important;
+    }
+    .moldura-animada:fullscreen .video-player-element {
+      width: 100% !important;
+      max-height: 100% !important;
+      aspect-ratio: 16/9 !important;
+      object-fit: contain !important;
+    }
+
+    /* AVISO DE DESENVOLVIMENTO */
+    .aviso-desenvolvimento {
+      background: linear-gradient(135deg, rgba(138, 43, 226, 0.15), rgba(223, 177, 25, 0.05)); border: 2px dashed #dfb119; border-radius: 10px; padding: 15px; max-width: calc(100% - 24px); margin: 15px auto 5px auto; text-align: center; box-sizing: border-box;
+    }
+
+    /* RODAPÉ PERMANENTE */
+    .conteudo-rodape-shpw {
+      width: 100%; background: linear-gradient(180deg, #000000 0%, #0d0614 40%, #000000 100%); padding: 35px 15px 15px 15px; box-sizing: border-box; text-align: center; margin-top: 35px; display: flex; flex-direction: column; align-items: center;
+    }
+    .nome-streaming { color: #ffffff; font-size: 28px; font-weight: bold; margin: 0 0 8px 0; letter-spacing: 2px; }
+    .texto-fã-objetivo { color: #cccccc; font-size: 13px; line-height: 1.5; max-width: 400px; margin: 0 0 20px 0; padding: 0 10px; }
+    .fileira-redes { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .botao-rede-shpw { width: 38px; height: 38px; border-radius: 50%; background-color: rgba(223, 177, 25, 0.08); border: 2px solid #dfb119; display: flex; align-items: center; justify-content: center; text-decoration: none; -webkit-tap-highlight-color: transparent !important; }
+    .botao-rede-shpw img { width: 16px; height: 16px; object-fit: contain; filter: invert(79%) sepia(54%) saturate(542%) hue-rotate(357deg) brightness(93%) contrast(90%); }
+    
+    .link-pagina-lucas { display: inline-block; background: rgba(223, 177, 25, 0.1); color: #dfb119; padding: 10px 20px; border-radius: 8px; font-size: 12px; font-weight: bold; text-decoration: none; text-transform: uppercase; border: 1px solid #dfb119; margin-bottom: 15px; -webkit-tap-highlight-color: transparent !important; }
+    .shera-base-gigante { width: 180px; height: auto; display: block; margin: 5px auto; pointer-events: none; opacity: 0.95; animation: levitacaoSuave 3.8s ease-in-out infinite; }
+    @keyframes levitacaoSuave { 0% { transform: translateY(0px); } 50% { transform: translateY(-6px); } 100% { transform: translateY(0px); } }
+    .texto-creditos-finais { font-size: 11px; color: #555555; line-height: 1.4; margin-top: 10px; }
+
+    /* ==========================================================================
+       🚫 MOBILE ONLY: BLOQUEIO TOTAL (DE 900px ATÉ MONITORES GIGANTES)
+       ========================================================================== */
+    @media (min-width: 900px) {
+      /* Trava o scroll da página principal e esconde o conteúdo residual */
+      body {
+        overflow: hidden !important;
+        height: 100vh !important;
+        width: 100vw !important;
+        background: #000000 !important;
+      }
+
+      /* Camada preta absoluta que cobre qualquer proporção de monitor */
+      .bloqueio-desktop {
+        display: flex !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        background-color: #050505 !important;
+        z-index: 9999999 !important; /* Prioridade máxima sobre todo o DOM */
+        justify-content: center !important;
+        align-items: center !important;
+        text-align: center !important;
+        padding: 40px !important;
+        box-sizing: border-box !important;
+        pointer-events: auto !important; /* Impede interações nos elementos de trás */
+      }
+
+      /* Container de texto centralizado com tamanho fixo gigante */
+      .conteudo-bloqueio {
+        width: 800px !important; /* Travado em pixels para ocupar boa parte da tela e não mudar */
+        max-width: 90% !important; /* Segurança apenas para não estourar telas ligeiramente menores que 900px */
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+        padding: 40px !important;
+        box-sizing: border-box !important;
+      }
+
+      /* Imagem da Adora com tamanho fixo e renderização natural */
+      .imagem-adora {
+        width: 320px !important; /* Tamanho fixo gigante para destaque absoluto */
+        height: 200px !important; /* Altura fixa para manter a proporção do retângulo */
+        display: block !important;
+        margin: 0 auto 35px auto !important;
+        image-rendering: auto !important; /* Renderização suave para não sumir a boca */
+        filter: drop-shadow(0 0 25px rgba(255, 215, 0, 0.35)) !important;
+      }
+
+      /* Título de Alerta Fixo e Imponente */
+      .conteudo-bloqueio h1 {
+        color: #ffffff !important;
+        font-size: 46px !important; /* Tamanho grande e fixo */
+        font-weight: 800 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 3px !important;
+        margin: 0 0 25px 0 !important;
+        text-rendering: optimizeLegibility !important;
+        -webkit-font-smoothing: antialiased !important;
+      }
+
+      /* Mensagem informativa principal */
+      .mensagem-principal {
+        color: #e0e0e0 !important;
+        font-size: 24px !important; /* Tamanho fixo */
+        font-weight: 600 !important;
+        line-height: 1.6 !important;
+        margin: 0 0 15px 0 !important;
+      }
+
+      /* Mensagem principal dois / submensagem */
+      .mensagem-principal-dois {
+        color: #FFD700 !important; 
+        font-size: 22px !important; /* Tamanho fixo */
+        font-weight: 500 !important;
+        line-height: 1.6 !important;
+        margin: 0 0 20px 0 !important;
+      }
+
+      /* Detalhes de desenvolvimento / Sentimos muito */
+      .mensagem-secundaria {
+        color: #aaaaaa !important; 
+        font-size: 18px !important; /* Tamanho fixo */
+        line-height: 1.6 !important;
+        margin: 0 0 30px 0 !important;
+      }
+
+      /* Divisor fino estável */
+      .divisor-bloqueio {
+        border: 0 !important;
+        border-top: 1px solid #222222 !important;
+        margin: 35px auto !important;
+        width: 85% !important;
+      }
+
+      /* Texto de redirecionamento */
+      .mensagem-consolo {
+        color: #ffffff !important;
+        font-size: 20px !important; /* Tamanho fixo */
+        font-weight: 500 !important;
+        line-height: 1.6 !important;
+        margin: 0 0 35px 0 !important;
+      }
+
+      /* Botão do Telegram Fixo e Robusto */
+      .botao-telegram {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 15px !important;
+        background: linear-gradient(135px, #229ED9, #1782B8) !important;
+        color: #ffffff !important;
+        text-decoration: none !important;
+        padding: 20px 50px !important; /* Botão maior e fixo */
+        border-radius: 50px !important;
+        font-size: 20px !important; /* Tamanho fixo */
+        font-weight: 700 !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+        box-shadow: 0 6px 20px rgba(34, 158, 217, 0.4) !important;
+      }
+
+      .botao-telegram:hover {
+        transform: translateY(-3px) !important;
+        box-shadow: 0 8px 25px rgba(34, 158, 217, 0.6) !important;
+      }
+    }
+
+    /* Oculta totalmente o container em dispositivos móveis */
+    @media (max-width: 899px) {
+      .bloqueio-desktop {
+        display: none !important;
+      }
+    }
+
+
+  </style>
+</head>
+<body>
+
+  <div id="loader-shpw" class="gold-loader">
+    <div class="loader-content">
+      <img src="https://i.pinimg.com/736x/b9/89/bd/b989bd19e45ca14a4b616fb29745d734.jpg" alt="Adora Sorrindo" class="adora-img">
+      <!-- Mantido o seu texto original com o emoji piscando -->
+      <p class="loader-text">Aguarde um momento. Estamos estruturando o site para ele funcionar direitinho para você 😉</p>
+      <!-- Texto novo com o contador integrado logo abaixo -->
+      <p class="loader-text" style="margin-top: 10px;">O site ficará pronto   em: <span id="contador">4</span>s</p>
+    </div>
+  </div>
+
+
+  <div class="bloqueio-desktop">
+    <div class="conteudo-bloqueio">
+      <!-- Imagem da Adora Triste substituindo o emoji original -->
+      <img src="https://i.pinimg.com/originals/94/a9/c7/94a9c72e242f502ccf444f5d7a7d404d.png" alt="Adora Triste" class="imagem-adora">
+      
+      <h1>Acesso Restrito</h1>
+      
+      <!-- Mensagem Principal 1 -->
+      <p class="mensagem-principal">Desculpe, mas esse site não está disponível para computador, ele foi otimizado exclusivamente para dispositivos móveis.</p>
+      
+      <!-- Mensagem Principal 2 / Submensagem -->
+      <p class="mensagem-principal-dois">Para acessar esse site, utilize um dispositivo móvel, como tablets ou celulares.</p>
+      
+      <!-- Mensagem Secundária original com o encerramento em suspense -->
+      <p class="mensagem-secundaria">Se você não puder usar um celular ou tablet no momento, sentimos muito. Porém...</p>
+      
+      <hr class="divisor-bloqueio">
+      
+      <!-- Mensagem de Consolo original com o ajuste dos episódios completos -->
+      <p class="mensagem-consolo">Isso não significa que você vai ficar sem assistir! Nosso canal oficial no Telegram conta com todos os episódios completos prontos para você assistir online ou baixar diretamente no seu dispositivo!</p>
+      
+      <a href="https://t.me/+XKmX3IQMdxNlNjI5" target="_blank" class="botao-telegram">
+        <span>📥</span> Baixar e Assistir Episódios no Telegram
+      </a>
+    </div>
+  </div>
+
+
+  <section id="secao-inicio" class="secao-shpw ativa fade-in">
+<div style="text-align: center; margin: 15px 0; display: flex; justify-content: center; gap: 20px;">
+    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSSWI0oLteYBsq2glFBWJ24Ro5kVDqZ-wmOxLHo8qk9WQ&s" 
+         style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; cursor: pointer; border: 2px solid #dfb119;" 
+         onclick="alert('Você já está em Português! 🙂')">
+    
+    <img src="https://upload.wikimedia.org/wikipedia/commons/9/96/Flag_of_the_United_States_%28DDD-F-416E_specifications%29.svg" 
+         style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; cursor: pointer; border: 2px solid transparent;" 
+         onclick="window.location.href='https://shpwen.vercel.app/'">
+</div>
+
+   <div class="header-container">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR5-3zWEFJB-Im4FNldSYtTPvSM9iOJMwYsJ8ISLNf67Q&s=10" class="logo-destaque" onclick="switchSection('secao-inicio')">
+      <h1 class="titulo-principal">O MELHOR LUGAR PARA OS FÃS DE SHERA!</h1>
+      <p class="subtitulo">CONFIRA AS TEMPORADAS ↓</p>
+    </div>
+
+    <div class="container-geral">
+      <div class="item-temporada" onclick="switchSection('secao-temporada1')">
+        <span class="titulo-temp">Temporada 1</span>
+        <div class="poster-wrapper">
+          <img src="https://m.media-amazon.com/images/M/MV5BMjI3MTI2NzY0M15BMl5BanBnXkFtZTgwNDY3MjA1NjM@._V1_FMjpg_UX1000_.jpg" class="poster-clean">
+        </div>
+      </div>
+      
+      <div class="item-temporada item-bloqueado" onclick="emitirAvisoBreve('Temporada 2')">
+        <span class="titulo-temp">Temporada 2</span>
+        <div class="poster-wrapper">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRGf7CLDQMYfZxugjumnl4Odc4NSNW1tI417iorW_qoyg&s=10" class="poster-clean">
+          <span class="texto-breve">Em breve</span>
+        </div>
+      </div>
+
+      <div class="item-temporada item-bloqueado" onclick="emitirAvisoBreve('Temporada 3')">
+        <span class="titulo-temp">Temporada 3</span>
+        <div class="poster-wrapper">
+          <img src="https://br.web.img3.acsta.net/pictures/19/07/22/09/39/5102174.jpg" class="poster-clean">
+          <span class="texto-breve">Em breve</span>
+        </div>
+      </div>
+
+      <div class="item-temporada item-bloqueado" onclick="emitirAvisoBreve('Temporada 4')">
+        <span class="titulo-temp">Temporada 4</span>
+        <div class="poster-wrapper">
+          <img src="https://static.wikia.nocookie.net/shera-and-the-princesses-of-power/images/0/01/Shes4keyarttherebellion11x17rgb.png/revision/latest?cb=20191201193654" class="poster-clean">
+          <span class="texto-breve">Em breve</span>
+        </div>
+      </div>
+
+      <div class="item-temporada item-temporada-5 item-bloqueado" onclick="emitirAvisoBreve('Temporada 5')">
+        <span class="titulo-temp">Temporada 5</span>
+        <div class="poster-wrapper">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTE4dbLfwvXwAK9whHuTGtj0V5NrKenaZ2gxN-LOoshCQ&s" class="poster-clean">
+          <span class="texto-breve">Em breve</span>
+        </div>
+      </div>
+
+<!-- NOVOS PÔSTERES DE SUPORTE E CENTRAL DE AJUDA (LADO A LADO) -->
+<div style="display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 0 12px; box-sizing: border-box; margin-top: 25px;">
+
+  <!-- Botão 1: Support -->
+  <div class="item-temporada" style="width: 48%;" onclick="switchSection('secao-suporte')">
+    <span class="titulo-temp">Suporte</span>
+    <div class="poster-wrapper" style="height: 120px;">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTA05Ks42mgWuwC_bcK1h7k0pyuQJVh94tlbMMlfN8LlQ&s=10" class="poster-clean" style="height: 100%; object-fit: cover; object-position: top;">
+    </div>
+  </div>
+
+  <!-- Botão 2: Help Center -->
+  <div class="item-temporada" style="width: 48%;" onclick="switchSection('secao-ajuda')">
+    <span class="titulo-temp">Dúvidas Frequentes</span>
+    <div class="poster-wrapper" style="height: 120px;">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBCTdbU1pt1taRx4W9pS8EdKDyA6WgaqJfRhFadX0mKg&s=10" class="poster-clean" style="height: 100%; object-fit: cover; object-position: top;">
+    </div>
+  </div>
+
+    </div>
+  </section>
+
+
+<!-- SEÇÃO: CENTRAL DE SUPORTE (MODERNA E LIMPA) -->
+<section id="secao-suporte" class="secao-shpw">
+  
+  <!-- Botão de voltar -->
+  <div style="padding: 15px 15px 15px 12px; max-width: 820px; margin: 0 auto;">
+    <button class="btn-voltar" onclick="switchSection('secao-inicio')" style="background: #1a1a1a; color: #ffffff; border: 1px solid #333; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s;">← Voltar</button>
+  </div>
+
+  <div style="color: #ffffff; font-family: sans-serif; padding: 20px; max-width: 820px; margin: 0 auto; box-sizing: border-box;">
+
+    <!-- CABEÇALHO -->
+    <div style="text-align: center; margin-bottom: 30px;">
+      <h1 style="color: #dfb119; font-size: 28px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;">
+        📝 SUPORTE OFICIAL
+      </h1>
+      <div style="background: rgba(255, 0, 0, 0.05); padding: 15px; border-radius: 8px; font-size: 13px; color: #ff8888; font-style: italic;">
+        ⚠️ <strong>Aviso:</strong> O envio do relatório não garante suporte imediato. Nossa equipe analisa em lotes para manter a estabilidade do site.
+      </div>
+    </div>
+
+    <style>
+      .bloco-clean { margin-bottom: 30px; }
+      .texto-roxo { color: #b3b3b3; font-size: 15px; line-height: 1.6; }
+      .btn-claro-central {
+        display: inline-block; background: #8a2be2; color: #ffffff; text-decoration: none; font-weight: bold; 
+        padding: 12px 30px; border-radius: 8px; font-size: 14px; text-transform: uppercase; transition: 0.3s; cursor: pointer; border: none;
+      }
+      .btn-claro-central:hover { background: #a046ff; transform: scale(1.05); }
+      .container-suporte-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 30px; }
+      .card-suporte { background: #121212; padding: 20px; border-radius: 12px; transition: 0.3s; color: #ffffff; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; }
+      .card-suporte:hover { background: #1a1a1a; }
+      .titulo-card { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+      .desc-card { font-size: 14px; color: #a0a0a0; line-height: 1.5; margin-bottom: 15px; }
+      .btn-suporte-especifico { display: block; text-align: center; font-weight: bold; padding: 12px; border-radius: 8px; font-size: 13px; text-transform: uppercase; transition: 0.3s; }
+    </style>
+
+
+    <!-- PASSO 2: CARDS -->
+    <div class="container-suporte-cards">
+      <!-- BUG -->
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSdSMQDyXk4a_7kFWqtGQhvYVzB-CqIsDR0tneXtoRma9qraCg/viewform?usp=publish-editor" target="_blank" class="card-suporte">
+        <div>
+          <div class="titulo-card" style="color: #8a2be2;">❌ Suporte para Bugs</div>
+          <div class="desc-card">Problemas técnicos, áudio falhando, episódios não carregando ou scripts com erro.</div>
+        </div>
+        <div class="btn-suporte-especifico" style="color: #ffffff; background: #8a2be2;">🚨 Reportar Erro</div>
+      </a>
+
+      <!-- SUGESTÃO -->
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSe-wXY0iShcOyBZmVYrAM0aymNVVBaHN8rL8qgDdHhxt2nH4g/viewform?usp=publish-editor" target="_blank" class="card-suporte">
+        <div>
+          <div class="titulo-card" style="color: #dfb119;">💡 Sugestões de Melhoria</div>
+          <div class="desc-card">Ideias de layout, novos recursos ou mudanças que você gostaria de ver no streaming.</div>
+        </div>
+        <div class="btn-suporte-especifico" style="color: #000000; background: #dfb119;">✨ Enviar Sugestão</div>
+      </a>
+    </div>
+
+    <!-- DIRETRIZES -->
+    <div style="color: #666; font-size: 12px; line-height: 1.6;">
+      📌 <strong>Dicas:</strong> Sempre informe o episódio do erro. O suporte usa Google Forms oficial e não pede senhas.
+    </div>
+  </div>
+</section>
+
+<!-- SEÇÃO: CENTRAL DE AJUDA (LIMPA E MODERNA) -->
+<section id="secao-ajuda" class="secao-shpw">
+  
+  <!-- Botão de voltar -->
+  <div style="padding: 15px 15px 15px 12px; max-width: 850px; margin: 0 auto;">
+    <button class="btn-voltar" onclick="switchSection('secao-inicio')" style="background: #1a1a1a; color: #ffffff; border: 1px solid #333; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s;">← Voltar</button>
+  </div>
+
+  <div style="color: #ffffff; font-family: sans-serif; padding: 25px; max-width: 850px; margin: 0 auto; box-sizing: border-box;">
+  
+    <!-- CABEÇALHO DA CENTRAL -->
+    <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #dfb119; padding-bottom: 20px;">
+      <h1 style="color: #dfb119; font-size: 28px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px;">
+        ✨ Dúvidas frequentes ✨
+      </h1>
+      <p style="color: #e0e0e0; font-size: 16px; line-height: 1.6; max-width: 90%; margin: 0 auto;">
+        Olá, seja bem-vindo à nossa Seção de dúvidas! Ela foi pensada para que a sua única preocupação seja decidir qual episódio maratonar hoje. 🍿👑
+      </p>
+      <div style="margin-top: 15px; background: rgba(138, 43, 226, 0.1); border: 1px dashed #8a2be2; padding: 10px; border-radius: 8px; font-size: 13px; color: #dfb119;">
+        💡 <strong>Nota:</strong> Os campos abaixo são recolhíveis. Basta clicar neles que a explicação detalhada se abrirá!
+      </div>
+    </div>
+
+    <!-- ESTILOS DOS CAMPOS EXPANSÍVEIS -->
+    <style>
+      details {
+        background: linear-gradient(145deg, #121212, #080808);
+        border: 1px solid #333;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        overflow: hidden;
+        transition: border-color 0.3s;
+      }
+      details[open] {
+        border-color: #dfb119;
+      }
+      summary {
+        padding: 15px;
+        font-size: 16px;
+        font-weight: bold;
+        color: #dfb119;
+        cursor: pointer;
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        user-select: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: "➔";
+        color: #8a2be2;
+        transition: transform 0.3s;
+      }
+      details[open] summary::after {
+        transform: rotate(90deg);
+        color: #dfb119;
+      }
+      .conteudo-ajuda {
+        padding: 0 15px 15px 15px;
+        color: #e0e0e0;
+        font-size: 14.5px;
+        line-height: 1.6;
+        border-top: 1px solid rgba(138, 43, 226, 0.2);
+        padding-top: 12px;
+      }
+      .destaque-roxo {
+        color: #a046ff;
+        font-weight: bold;
+      }
+    </style>
+
+    <!-- 15 PERGUNTAS E RESPOSTAS NUMERADAS -->
+    
+    <details>
+      <summary>1. O site é de código aberto? Qualquer pessoa pode pegar o código ou modificar o conteúdo?</summary>
+      <div class="conteudo-ajuda">
+        Não, de forma alguma! O nosso site possui o <span class="destaque-roxo">código totalmente fechado e uma estrutura extremamente protegida</span>. É absolutamente impossível que usuários externos ou pessoas mal-intencionadas modifiquem as páginas, alterem os reprodutores ou insiram qualquer tipo de conteúdo não autorizado em nossa plataforma. Tudo aqui é controlado estritamente pela nossa administração.
+      </div>
+    </details>
+
+    <details>
+      <summary>2. O site faz redirecionamentos automáticos ou exibe anúncios perigosos?</summary>
+      <div class="conteudo-ajuda">
+        Negativo! Nós não possuímos nenhuma parceria comercial e temos uma política rígida contra anúncios desconfortáveis ou invasivos. Como a obra original é livre para todas as idades, consideramos que seria totalmente indecente da nossa parte expor o público a links suspeitos. <span class="destaque-roxo">A única vez em que você será redirecionado para fora do site</span> é ao clicar na aba de Suporte, pois ela levará você de forma segura até um formulário oficial de atendimento. Fora isso, a plataforma não te empurrará para nenhum outro lugar.
+      </div>
+    </details>
+
+    <details>
+      <summary>3. O site é seguro? Existe algum risco de vírus para o meu aparelho?</summary>
+      <div class="conteudo-ajuda">
+        Pode navegar com total tranquilidade, pois o site é <span class="destaque-roxo">100% limpo e seguro</span>! Sendo bem sinceros, mesmo se nós quiséssemos, não teríamos como colocar vírus aqui. A única coisa interativa que você roda nas páginas são os players de mídia. Além do mais, os arquivos de vídeo sequer ficam hospedados ou salvos dentro deste domínio — eles rodam a partir de servidores externos dedicados. Portanto, fiquem calmos, pois é impossível contrair vírus utilizando a nossa plataforma.
+      </div>
+    </details>
+
+    <details>
+      <summary>4. Por quê o site está indisponível para computadores?</summary>
+      <div class="conteudo-ajuda">
+        Essa foi uma decisão estratégica de desenvolvimento para garantir a máxima performance da plataforma. Como a imensa maioria do nosso público assiste aos conteúdos pelo celular, nós focamos todos os nossos esforços em criar uma <span class="destaque-roxo">estrutura de scripts, códigos e players 100% otimizada para telas móveis</span>. Manter uma versão para computador exigiria adaptar todo o design responsivo e aplicar novas linhas de código que poderiam pesar o site, gerando lentidão nos celulares mais fracos. No entanto, estamos em um caminho. Vemos se conseguimos resolver isso. Se não resolveremos, faremos um comunicado oficial nas nossas redes sociais e não voltaremos atrás. No entanto, se der certo, também avisaremos.
+      </div>
+    </details>
+
+    <details>
+      <summary>5. Existe alguma cobrança, assinatura ou recursos bloqueados no site?</summary>
+      <div class="conteudo-ajuda">
+        Absolutamente nada! O site é <span class="destaque-roxo">totalmente gratuito, desenvolvido puramente de fã para fã</span>. Nós nunca cobraremos taxas de acesso, não exigimos dados de pagamento e nunca criaremos barreiras como "Contas Premium" ou "Planos Pró". Se no futuro decidirmos abrir um programa voluntário de doações, será um recurso opcional apenas para quem quiser ajudar com os custos de manutenção, sem dar nenhuma desvantagem ou exclusão a quem preferir assistir de graça.
+      </div>
+    </details>
+
+    <details>
+      <summary>6. Vocês pretendem abrir vagas para novas pessoas trabalharem no site?</summary>
+      <div class="conteudo-ajuda">
+        No momento não há nenhuma seleção aberta. A abertura de novas vagas para integrar a equipe <span class="destaque-roxo">dependerá muitíssimo do cenário futuro do projeto</span>. Essa necessidade só surgirá caso a plataforma alcance uma quantidade considerável e expressiva de acessos diários, exigindo reforços para gerenciar o conteúdo e o suporte. Se isso acontecer, faremos um comunicado oficial.
+      </div>
+    </details>
+
+    <details>
+      <summary>7. Por quê as temporadas E centrais precisam ser acessadas pelos pôsteres?</summary>
+      <div class="conteudo-ajuda">
+        Nós desenhamos o site dessa forma para priorizar uma <span class="destaque-roxo">experiência puramente visual</span>! Queremos que a plataforma tenha aquela identidade fantástica de um serviço de streaming de verdade. Usar os pôsteres coloridos na tela inicial deixa a navegação muito mais imersiva.
+      </div>
+    </details>
+
+    <details>
+      <summary>8. Por que o player muda de tamanho para o conteúdo carregar?</summary>
+      <div class="conteudo-ajuda">
+        Como a ferramenta que usamos como base para construir o site possui algumas limitações estruturais, nós criamos e adicionamos uma grande quantidade de <span class="destaque-roxo">scripts e códigos avançados personalizados</span> para fazer os recursos funcionarem. Essa mudança de tamanho serve para garantir que todas as funções visuais e interativas carreguem perfeitamente em segundo plano antes de serem exibidas para você, evitando bugs visuais.
+      </div>
+    </details>
+
+    <details>
+      <summary>9. Posso assistir aos episódios através da minha Smart TV ou de outros aparelhos?</summary>
+      <div class="conteudo-ajuda">
+        Isso depende muito do modelo do seu aparelho. O site foi otimizado e planejado principalmente para telas de dispositivos móveis (como celulares e tablets). Se a sua TV tiver apenas aquele navegador nativo básico de fábrica, é provável que os players não funcionem, pois esses sistemas antigos não dão suporte a códigos HTML modernos ou scripts complexos. No entanto, se a sua TV for do sistema Android ou possuir uma loja com navegadores modernos e atualizados, a chance de funcionar é alta — embora algumas fabricantes coloquem travas internas que possam limitar o vídeo. Vale a pena testar!
+      </div>
+    </details>
+
+    <details>
+      <summary>10. O que fazer se o episódio congelar, demorar muito para carregar ou travar?</summary>
+      <div class="conteudo-ajuda">
+        Como nossos episódios estão salvos em alta definição em servidores externos seguros, eles exigem uma conexão estável. Se o vídeo travar, tente os seguintes passos profissionais: <span class="destaque-roxo">1)</span> Recarregue a página do seu navegador; <span class="destaque-roxo">2)</span> Pause o vídeo por 10 a 15 segundos para dar tempo do player criar o cache de carregamento; ou <span class="destaque-roxo">3)</span> Simplesmente espere na maioria das vezes, se conserta sozinho ao longo do episódio. 🙂
+      </div>
+    </details>
+
+    <details>
+      <summary>11. Qual é o melhor navegador de internet para usar e navegar pelo site?</summary>
+      <div class="conteudo-ajuda">
+        A nossa plataforma foi totalmente testada e otimizada para os navegadores mais modernos do mercado. Recomendamos fortemente o uso do <span class="destaque-roxo">Google Chrome, Microsoft Edge Mobile, Opera Mobile Safari (para usuários Apple)</span> atualizados. Navegadores antigos ou muito modificados podem apresentar falhas no carregamento de nossos scripts visuais, distorcer cores e bugar elementos. 😵‍💫
+      </div>
+    </details>
+
+    <details>
+      <summary>12. Os episódios disponibilizados possuem opções de legendas em português ou inglês?</summary>
+      <div class="conteudo-ajuda">
+        Atualmente, o foco absoluto do nosso projeto é fornecer a experiência de <span class="destaque-roxo">Áudio Único (Idioma escolhido pelo Usuário)</span> integrado e ajustável com um clique. No momento atual do catálogo, as legendas textuais completas não estão ativadas para evitar sobrecarregar os servidores externos, mas estamos estudando métodos otimizados para implementá-las no futuro sem causar lentidão no carregamento do reprodutor.
+      </div>
+    </details>
+
+    <details>
+      <summary>13. O site coleta ou armazena algum dado pessoal ou histórico dos usuários?</summary>
+      <div class="conteudo-ajuda">
+        Privacidade total! Nosso site não coleta, armazena ou rastreia qualquer dado pessoal, senhas ou histórico de navegação dos usuários. O projeto funciona de forma autônoma e não possui banco de dados para salvar informações individuais.
+      </div>
+    </details>
+
+    <details>
+      <summary>14. O endereço (URL) do site muda constantemente? Como saber se estou no SHPW oficial?</summary>
+      <div class="conteudo-ajuda">
+        Negativo, cuidado! Embora a chance seja baixa, pessoas mal-intencionadas podem tentar criar cópias do nosso site. <span class="destaque-roxo">Nunca se confunda:</span> o nosso endereço oficial é e sempre será <span class="destaque-roxo">shpwbr.netlify.app</span> (para a versão em português) e <span class="destaque-roxo">shpwen.netlify.app</span> (para a versão em inglês). Qualquer site que tenha uma letra mudada ou terminação diferente não é nosso, pois não temos o objetivo de criar versões em outros idiomas no momento. Além disso, nosso site <span class="destaque-roxo">jamais terá anúncios, textos impróprios ou elementos estranhos</span> que não pertençam ao universo da série. Se encontrar algo diferente disso, saia imediatamente e denuncie!
+      </div>
+    </details>
+
+    <details>
+      <summary>15. Posso baixar os episódios para assistir offline?</summary>
+      <div class="conteudo-ajuda">
+        Com certeza! Baixar os episódios é muito simples. Siga estes passos:<br><br>
+        
+        <span class="destaque-roxo">1. Escolha o Player:</span> Se estiver usando o nosso Player SHPW personalizado, alterne para o "Player MP4" nas opções acima do vídeo.<br>
+        <span class="destaque-roxo">2. O Menu de Download:</span> Clique nos três pontinhos que aparecem no canto do reprodutor. Como o Player MP4 é o padrão do seu navegador, aparecerá a opção "Download" ou "Baixar".<br>
+        <span class="destaque-roxo">3. Salve o arquivo:</span> Abrirá a janela clássica do sistema perguntando se deseja baixar; basta confirmar e o arquivo no formato <i>.mp4</i> será salvo onde você desejar.<br><br>
+        
+        <span class="destaque-roxo">💡 Dica para Navegadores Avançados:</span> Se você utiliza navegadores mais robustos (como o Kiwi Browser), o processo é ainda mais direto: basta <span class="destaque-roxo">segurar o dedo sobre o player</span> de vídeo e clicar em "Salvar vídeo como..." ou "Salvar vídeo". <br><br>
+        
+        <i>Nota: O procedimento pode variar ligeiramente dependendo do seu navegador ou sistema (especialmente em dispositivos Apple). Estamos trabalhando para trazer uma função de download nativa e simplificada diretamente dentro do nosso player personalizado em breve!</i>
+      </div>
+    </details>
+
+    <details>
+      <summary>16. O que fazer se o site travar ou "engasgar" ao entrar? 😰</summary>
+      <div class="conteudo-ajuda">
+        Não se preocupe! Isso é perfeitamente normal e acontece em qualquer site que você visitar, até mesmo nas plataformas gigantes que conhecemos. Como a internet lida com milhões de acessos simultâneos, a estabilidade nunca é a mesma para todo mundo.<br><br>
+        
+        Se sentir que o site deu uma "travadinha" inicial, <span class="destaque-roxo">apenas espere alguns instantes</span>. Em nossos testes, verificamos que em menos de 5 segundos tudo flui normalmente. O mesmo vale para o player: ele pode levar cerca de 10 segundos para carregar e estabilizar, dependendo da velocidade da sua conexão.<br><br>
+        
+        <span class="destaque-roxo">Lembre-se:</span> Nosso serviço atual de streaming é muito superior ao que utilizávamos anteriormente, sendo extremamente raro que ocorram travamentos. Caso um engasgo aconteça durante o vídeo, não faça nada; apenas aguarde um pouquinho e ele se consertará automaticamente. O seu conforto na maratona é nossa prioridade! 🍿👑
+      </div>
+    </details>
+
+<details>
+  <summary>17. E se o site ficar fora do ar por um tempo? Como assisto aos episódios?</summary>
+  <div class="conteudo-ajuda">
+    Não se preocupe! Caso ocorra alguma instabilidade no servidor ou uma manutenção necessária, nosso <span class="destaque-roxo">canal oficial no Telegram</span> é o seu porto seguro. Lá, todos os episódios estão listados para você baixar e assistir offline com total liberdade. Para acessar, basta clicar no ícone do Telegram que está fixo no nosso rodapé. Além disso, mantemos backups completos e seguros do site em nossos computadores, então, se algo extremo acontecer, restauramos tudo rapidamente e avisaremos sobre qualquer novidade através das nossas redes sociais.
+  </div>
+</details>
+
+
+    <details>
+      <summary>18. Como posso entrar em contato para relatar um link quebrado ou sugerir melhorias?</summary>
+      <div class="conteudo-ajuda">
+        A sua opinião é fundamental para nós! Se você encontrar qualquer problema técnico (como um áudio sumindo ou uma página que não abre), basta voltar uma página no botão <- Voltar, no canto superior esquerdo e acessar a nossa aba de <span class="destaque-roxo">Suporte</span>. Lá você encontrará as instruções exatas de como enviar seu feedback diretamente para os administradores.
+      </div>
+    </details>
+
+  
+  </div>
+</section>
+
+
+  <section id="secao-temporada1" class="secao-shpw">
+    <div style="padding: 15px 15px 0 15px;"><button class="btn-voltar" onclick="switchSection('secao-inicio')">← Voltar</button></div>
+    
+    <div class="header-temporada">
+      <h1 class="titulo-temp-pag">Temporada 1</h1>
+      <p class="desc-temp">Adora começa a descobrir mais sobre seus poderes. A batalha entre a Horda e a Rebelião oficialmente começa.</p>
+      <div class="info-bar">
+        <span>13 Episódios</span>
+        <span>Áudio: <img src="https://upload.wikimedia.org/wikipedia/commons/0/05/Flag_of_Brazil.svg" class="flag-icon"> <img src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Flag_of_the_United_States.svg" class="flag-icon"></span>
+      </div>
+    </div>
+
+    <div class="aviso-desenvolvimento">
+      <span style="font-size: 18px;">⚠️</span>
+      <h3 style="color: #dfb119; margin: 4px 0; font-family: sans-serif; text-transform: uppercase; font-size: 13px; letter-spacing: 0.5px;">Nota de Desenvolvimento do SHPW</h3>
+      <p style="color: #ffffff; font-size: 12px; line-height: 1.4; margin: 0; font-style: italic;">
+        "A primeira temporada não está completa porque o site foi lançado com o desenvolvimento incompleto. Novos episódios estão sendo processados e adicionados em breve! Fiquem ligados!"
+      </p>
+    </div>
+
+    <div class="grid-episodios">
+      <div class="card-ep" onclick="carregarEpisodio(1)">
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ3KJ4tnD6gTpl_dPI_c8UOTYpjA8aqGIgwBbnSnxK6Jw&s=10" class="img-ep">
+        <span class="nome-ep">S01X01 - A Espada (P1)</span>
+        <div class="meta-info"><span class="status-tag">O Início</span><span class="duracao">24 min</span></div>
+      </div>
+
+      <div class="card-ep" onclick="carregarEpisodio(2)">
+        <img src="https://m.media-amazon.com/images/M/MV5BMTc4NTYxODU3M15BMl5BanBnXkFtZTgwNzgzODI5NTM@._V1_QL75_UY281_CR0,0,500,281_.jpg" class="img-ep">
+        <span class="nome-ep">S01X02 - A Espada (P2)</span>
+        <div class="meta-info"><span class="status-tag">O Início P2</span><span class="duracao">24 min</span></div>
+      </div>
+
+      <div class="card-ep" onclick="carregarEpisodio(3)">
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkAfyjJzcUH_Ub2UKsPRg7meE14u50k0UlDPTYRmWVqZlVc_R_CCZpvuyN&s=10" class="img-ep">
+        <span class="nome-ep">S01X03 - Madame Rizzo</span>
+        <div class="meta-info"><span class="status-tag">A Velhinha</span><span class="duracao">24 min</span></div>
+      </div>
+
+      <div class="card-ep" onclick="carregarEpisodio(4)">
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRsb7cEHx_gVr9wP0F60S00xMeS_5PIH2kk9l1AO5quwQ&s=10" class="img-ep">
+        <span class="nome-ep">S01X04 - Flores para She-Ra</span>
+        <div class="meta-info"><span class="status-tag">Pluméria</span><span class="duracao">24 min</span></div>
+      </div>
+
+      <div class="card-ep" onclick="carregarEpisodio(5)">
+        <img src="https://m.media-amazon.com/images/M/MV5BYmUwZmUwN2ItZjg1ZC00OWU5LTk4NTgtN2FjNWJjMjg2NjM2XkEyXkFqcGc@._V1_.jpg" class="img-ep">
+        <span class="nome-ep">S01X05 - O Portal do Mar</span>
+        <div class="meta-info"><span class="status-tag">Salineas</span><span class="duracao">24 min</span></div>
+      </div>
+
+      <div class="card-ep" onclick="carregarEpisodio(6)">
+        <img src="https://m.media-amazon.com/images/M/MV5BMjQ1ZTQ5YjEtNzFjMS00ZWM2LWJlNmYtZDlmMjRlYmExNWFiXkEyXkFqcGc@._V1_.jpg" class="img-ep">
+        <span class="nome-ep">S01X06 - Falha no sistema</span>
+        <div class="meta-info"><span class="status-tag">Salineas</span><span class="duracao">24 min</span></div>
+      </div>
+
+      <div class="card-ep" onclick="carregarEpisodio(7)">
+        <img src="https://m.media-amazon.com/images/M/MV5BZWU4Mzc1ZjUtOGU0Yy00Y2RjLWFlZjMtODE2ZGI2MGJhN2NjXkEyXkFqcGc@._V1_.jpg" class="img-ep em-breve">
+        <span class="nome-ep">S01X07 - Nas sombras do reino da Mágica</span>
+        <div class="meta-info"><span class="status-tag">Reino da mágica</span><span class="duracao">-- min</span></div>
+      </div>
+      <div class="card-ep item-bloqueado" onclick="emitirAvisoBreve('Episódio 8')">
+        <img src="https://m.media-amazon.com/images/M/MV5BMThhM2NkMzktYjY1ZC00MTI5LTk5ZDItNTcwZTZkZGQzNjJjXkEyXkFqcGc@._V1_.jpg" class="img-ep em-breve">
+        <span class="nome-ep">S01X08 - Em Breve</span>
+        <div class="meta-info"><span class="status-tag" style="color:#ff4444;">Bloqueado</span><span class="duracao">-- min</span></div>
+      </div>
+
+      <div class="card-ep item-bloqueado" onclick="emitirAvisoBreve('Episódio 9')">
+        <img src="https://m.media-amazon.com/images/M/MV5BMzk2MzgxMjAtODA4Yy00ZTcyLWE2MDQtZWRmODI2YzlkMGEzXkEyXkFqcGc@._V1_.jpg" class="img-ep em-breve">
+        <span class="nome-ep">S01X09 - Em Breve</span>
+        <div class="meta-info"><span class="status-tag" style="color:#ff4444;">Bloqueado</span><span class="duracao">-- min</span></div>
+      </div>
+
+      <div class="card-ep item-bloqueado" onclick="emitirAvisoBreve('Episódio 10')">
+        <img src="https://m.media-amazon.com/images/M/MV5BMWQ1ZjU5MzUtOWYxZC00ZjFmLTgwNDQtYTViYzIxZTQxMWRkXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg" class="img-ep em-breve">
+        <span class="nome-ep">S01X10 - Em Breve</span>
+        <div class="meta-info"><span class="status-tag" style="color:#ff4444;">Bloqueado</span><span class="duracao">-- min</span></div>
+      </div>
+
+      <div class="card-ep item-bloqueado" onclick="emitirAvisoBreve('Episódio 11')">
+        <img src="https://m.media-amazon.com/images/M/MV5BODc4YzQyMDgtN2QzYS00NThmLWJiZmUtYzE1YjA1YmQ4YTJhXkEyXkFqcGc@._V1_.jpg" class="img-ep em-breve">
+        <span class="nome-ep">S01X11 - Em Breve</span>
+        <div class="meta-info"><span class="status-tag" style="color:#ff4444;">Bloqueado</span><span class="duracao">-- min</span></div>
+      </div>
+
+      <div class="card-ep item-bloqueado" onclick="emitirAvisoBreve('Episódio 12')">
+        <img src="https://m.media-amazon.com/images/M/MV5BN2QzOTYwYzktNWY3MC00NjQxLWIyNTUtZjJlYjY0ZmRmN2FjXkEyXkFqcGc@._V1_QL75_UX388_.jpg" class="img-ep em-breve">
+        <span class="nome-ep">S01X12 - Em Breve</span>
+        <div class="meta-info"><span class="status-tag" style="color:#ff4444;">Bloqueado</span><span class="duracao">-- min</span></div>
+      </div>
+
+      <div class="card-ep item-bloqueado" onclick="emitirAvisoBreve('Episódio 13')">
+        <img src="https://is1-ssl.mzstatic.com/image/thumb/b7Hmg2cxlaf2aJJc7Aj9yA/2400x1350.webp" class="img-ep em-breve">
+        <span class="nome-ep">S01X13 - Em Breve</span>
+        <div class="meta-info"><span class="status-tag" style="color:#ff4444;">Bloqueado</span><span class="duracao">-- min</span></div>
+      </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section id="secao-player-unico" class="secao-shpw">
+    <div style="padding: 15px 15px 0 15px;"><button class="btn-voltar" onclick="switchSection('secao-temporada1')">← Voltar</button></div>
+    
+    <div class="player-section-container">
+        <h2 id="display-titulo-ep" style="color: #dfb119; font-size: 16px; font-weight: bold; margin-bottom: 12px;">CARREGANDO...</h2>
+        
+
+        <div class="container-seletores-player">
+            <button id="btn-player-shpw" class="btn-seletor-player ativo" onclick="alterarTipoPlayer('shpw')">Player SHPW</button>
+            <button id="btn-player-mp4" class="btn-seletor-player" onclick="alterarTipoPlayer('mp4')">Player MP4</button>
+        </div>
+        <span class="aviso-player-leve">Se a primeira opção não funcionar, tente a segunda que é a mais leve.</span>
+
+        <div class="moldura-animada" id="moldura-video-container" onmousemove="resetarTimerControles()" ontouchstart="resetarTimerControles()" onclick="resetarTimerControles()">
+            <video id="player-shpw" playsinline preload="metadata" class="video-player-element">
+                <source id="fonte-video" src="" type="video/mp4">
+            </video>
+
+            <div id="shpw-custom-controls-bar" class="shpw-custom-controls">
+                <div class="shpw-controls-row-1">
+                    <div class="shpw-progress-container" id="progress-container-click">
+                        <div class="shpw-progress-bar" id="shpw-bar-fill"></div>
+                        <div class="shpw-progress-handle" id="shpw-bar-handle"></div>
+                    </div>
+                </div>
+                <div class="shpw-controls-row-2">
+                    <div style="display: flex; align-items: center;">
+                        <button class="shpw-btn-control" id="btn-play-custom" onclick="togglePlayCustom()" style="min-width: 30px;">
+                            <div id="shpw-play-icon" class="icone-play"></div>
+                        </button>
+                        <div class="shpw-time-display"><span id="time-current">0:00</span> / <span id="time-duration">0:00</span></div>
+                    </div>
+                    
+                    <button class="shpw-btn-control" onclick="toggleFullscreenCustom()">
+                        <div class="icone-fullscreen-shpw"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p id="texto-sinopse" style="font-size: 13px; color: #ffffff; line-height: 1.4; margin-top: 12px; padding: 0 5px;"></p>
+    </div>
+  </section>
+
+  <div class="conteudo-rodape-shpw">
+    <h1 class="nome-streaming">SHPW</h1>
+    <p class="texto-fã-objetivo">Esse site é criado por um fã, com o objetivo de dar informações da série <span style="color: #dfb119;">She-Ra e as Princesas do Poder</span>.</p>
+
+    <div class="fileira-redes">
+      <a href="https://youtube.com/@shpwoficial?si=toMQrkiDvhK1vzf_" target="_blank" class="botao-rede-shpw"><img src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png"></a>
+      <a href="https://t.me/+XKmX3IQMdxNlNjI5" target="_blank" class="botao-rede-shpw"><img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png"></a>
+      <a href="https://whatsapp.com/channel/0029Vb7TikXE50UmHsD1dk0K" target="_blank" class="botao-rede-shpw"><img src="https://cdn-icons-png.flaticon.com/512/733/733585.png"></a>
+      <a href="https://discord.gg/9vAwMmB2bt" target="_blank" class="botao-rede-shpw"><img src="https://cdn-icons-png.flaticon.com/512/2111/2111370.png"></a>
+      <a href="https://www.instagram.com/shpwofc?igsh=MTliMGY0Y2k1YW5i" target="_blank" class="botao-rede-shpw"><img src="https://cdn-icons-png.flaticon.com/512/174/174855.png"></a>
+    </div>
+
+    <a href="#" class="link-pagina-lucas">✨ Visitar Redes do Criador</a>
+    <img class="shera-base-gigante" src="https://static.wikia.nocookie.net/pure-good-wiki/images/d/d7/She-RaRender_3.png/revision/latest?cb=20210413141259">
+
+    <div class="texto-creditos-finais">
+      <p style="margin: 0 0 4px 0; font-size: 11px; color: #888888;">© <span style="color: #dfb119; font-weight: bold;">SHPW</span> | Criado por <span class="link-criador-rodape">Lucas</span></p>
+      <p style="margin: 0;">DreamWorks Animation & ND Stevenson.</p>
+    </div>
+  </div>
+
+  <script>
+        const bancoEpisodios = {
+        1: {
+            titulo: "EP 01 - A ESPADA (P1)",
+            video: "https://player.odycdn.com/v6/streams/a1751e081e0a7b66d2f53b13ff6c864b3bb2e688/703739.mp4",
+            texto: "Adora é uma cadente da horda. Mas ao se deparar com uma espada mágica, ela conhece pessoas novas cintilante e arqueiro Adora começa a descobrir que Adora não é a boa agência que sempre imaginou"
+        },
+        2: {
+            titulo: "EP 02 - A ESPADA (P2)",
+            video: "https://player.odycdn.com/v6/streams/20bffad7db23c11b8bf56f1a741b0571a6dc6cce/a9cee2.mp4",
+            texto: "Logo após fugir de um monstro, Adora, Cintilante e Arqueiro vão para uma vila para descansar. Adora começa a se questionar sobre o que descobriu recentemente do caráter da Horda."
+        },
+        3: {
+            titulo: "EP 03 - MADAME RIZZO",
+            video: "https://archive.org/download/getvidpt-3/getvidpt-3.mp4",
+            texto: "Cintilante arma um plan para apresentar Adora à Lua Clara, mas tudo dá errado. Adora foge para a floresta, onde conhece uma velhinha chamada Madame Rizzo Enquanto isso, de volta à Zona do Medo, Felina recebe uma promoção."
+        },
+        4: {
+            titulo: "EP 04 - FLORES PARA SHE-RA",
+            video: "https://archive.org/download/getvidpt-4/getvidpt-4.mp4",
+            texto: "Adora e seus amigos partem em uma missão de ajuda humanitária ao sitiado reino de Pluméria, que está sofrendo com um ataque da Horda e terras envenenadas."
+        },
+        5: {
+            titulo: "EP 05 - O PORTAL DO MAR",
+            video: "https://archive.org/download/getvidpt-5/getvidpt-5.mp4",
+            texto: "Adora, Cintilante e Arqueiro viajam até o reino de Salinas para recrutar a princesa Serena."
+        },
+        6: {
+            titulo: "EP 06 - FALHA NO SISTEMA",
+            video: "https://archive.org/download/getvidpt-6/getvidpt-6.mp4",
+            texto: "Adora, Cintilante e Arqueiro saem em missão para recrutar a Princesa Entrapta."
+        },
+        7: {
+            titulo: "EP 07 - NAS SOMBRAS DO REINO DA MÁGICA",
+            video: "https://archive.org/download/getvid-7_202606/getvidpt-7.mp4",
+            texto: "Cintilante leva Adora e Arqueiro ao Reino da Mágica para aproveitarem umas férias."
+        }
+    };
+
+
+    let IDIOMA_ATUAL = 'pt';
+    let EP_ATUAL = 1;
+    let TYPE_PLAYER_ATUAL = 'shpw';
+
+    const playerElement = document.getElementById('player-shpw');
+    const sourceElement = document.getElementById('fonte-video');
+    const displayTitulo = document.getElementById('display-titulo-ep');
+    const displaySinopse = document.getElementById('texto-sinopse');
+
+    const customControlsBar = document.getElementById('shpw-custom-controls-bar');
+    const playIcon = document.getElementById('shpw-play-icon');
+    const barFill = document.getElementById('shpw-bar-fill');
+    const barHandle = document.getElementById('shpw-bar-handle');
+    const timeCurrent = document.getElementById('time-current');
+    const timeDuration = document.getElementById('time-duration');
+    const videoContainer = document.getElementById('moldura-video-container');
+    const progressContainer = document.getElementById('progress-container-click');
+
+    let timerControles;
+    let isDragging = false;
+    let tempoTemporarioArrasto = 0;
+
+        window.onload = function() {
+        let tempoRestante = 4;
+        const elementoContador = document.getElementById('contador');
+        const loader = document.getElementById('loader-shpw');
+
+        // Impede qualquer rolagem na página enquanto a tela dourada estiver ativa
+        document.body.style.overflow = 'hidden';
+
+        const cronometro = setInterval(function() {
+            tempoRestante--;
+            
+            if (elementoContador) {
+                elementoContador.textContent = tempoRestante;
+            }
+
+            if (tempoRestante <= 0) {
+                clearInterval(cronometro);
+                if (loader) {
+                    // Faz a tela dourada sumir suavemente
+                    loader.classList.add('carregado');
+                    
+                    // Libera a rolagem do site de volta
+                    document.body.style.overflow = '';
+
+                    // Remove completamente a tela dourada do código para não sobrar resquício
+                    setTimeout(function() {
+                        loader.remove();
+                    }, 800);
+                }
+            }
+        }, 1000);
+    };
+
+
+    function emitirAvisoBreve(nomeDoConteudo) {
+        alert(`🌟 Conteúdo em Processamento! 🌟\n\nO "${nomeDoConteudo}" ainda não está disponível porque o site está em desenvolvimento. Aguarde as próximas atualizações! 😉✨`);
+    }
+
+    function switchSection(sectionId) {
+        const sections = document.querySelectorAll('.secao-shpw');
+        if (sectionId !== 'secao-player-unico' && playerElement) { playerElement.pause(); }
+
+        sections.forEach(sec => sec.classList.remove('fade-in'));
+        setTimeout(() => {
+            sections.forEach(sec => {
+                sec.classList.remove('ativa');
+                if(sec.id === sectionId) {
+                    sec.classList.add('ativa');
+                    setTimeout(() => sec.classList.add('fade-in'), 50);
+                }
+            });
+        }, 200);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+function carregarEpisodio(numEp) {
+    if (!bancoEpisodios[numEp]) return;
+    
+    // 1. Reseta o vídeo para esquecer o anterior
+    playerElement.pause();
+    playerElement.currentTime = 0; 
+    
+    EP_ATUAL = numEp;
+    displayTitulo.innerText = bancoEpisodios[numEp].titulo;
+    
+    // 2. Carrega o novo link
+    sourceElement.src = bancoEpisodios[numEp].video;
+    displaySinopse.innerText = bancoEpisodios[numEp].texto;
+    
+    // 3. Reseta os controles
+    playIcon.className = "icone-play";
+    barFill.style.width = '0%';
+    barHandle.style.left = '0%';
+    timeCurrent.innerText = "0:00";
+    timeDuration.innerText = "0:00";
+    
+    alterarTipoPlayer('shpw');
+    playerElement.load(); // Força o navegador a carregar o novo vídeo
+    switchSection('secao-player-unico');
+}
+
+
+  
+
+    function atualizarBotoesFiltro(idioma) {
+        document.getElementById('btn-br').style.borderColor = idioma == 'pt' ? '#dfb119' : 'transparent';
+        document.getElementById('btn-us').style.borderColor = idioma == 'en' ? '#8a2be2' : 'transparent';
+    }
+
+    function alterarTipoPlayer(tipo) {
+        TYPE_PLAYER_ATUAL = tipo;
+        let tempoSalvo = playerElement.currentTime;
+        let estavaTocando = !playerElement.paused;
+
+        document.getElementById('btn-player-shpw').classList.remove('ativo');
+        document.getElementById('btn-player-mp4').classList.remove('ativo');
+
+        if (tipo === 'shpw') {
+            document.getElementById('btn-player-shpw').classList.add('ativo');
+            playerElement.removeAttribute('controls');
+            customControlsBar.style.display = 'flex';
+            playIcon.className = estavaTocando ? "icone-pause" : "icone-play";
+            resetarTimerControles();
+        } else {
+            document.getElementById('btn-player-mp4').classList.add('ativo');
+            playerElement.setAttribute('controls', 'true');
+            customControlsBar.style.display = 'none';
+            customControlsBar.classList.remove('escondido');
+            clearTimeout(timerControles);
+        }
+
+        if (estavaTocando) {
+            setTimeout(() => { playerElement.play(); }, 50);
+        }
+    }
+
+    function togglePlayCustom() {
+        if (TYPE_PLAYER_ATUAL !== 'shpw') return;
+        if (playerElement.paused) {
+            playerElement.play();
+            playIcon.className = "icone-pause";
+            resetarTimerControles();
+        } else {
+            playerElement.pause();
+            playIcon.className = "icone-play";
+            customControlsBar.classList.remove('escondido');
+            clearTimeout(timerControles);
+        }
+    }
+
+    playerElement.addEventListener('timeupdate', () => {
+        if (TYPE_PLAYER_ATUAL !== 'shpw' || isDragging) return;
+        
+        const pct = (playerElement.currentTime / playerElement.duration) * 100;
+        if (!isNaN(pct)) {
+            barFill.style.width = `${pct}%`;
+            barHandle.style.left = `${pct}%`;
+        }
+
+        timeCurrent.innerText = formatTimeDisplay(playerElement.currentTime);
+        if (!isNaN(playerElement.duration)) {
+            timeDuration.innerText = formatTimeDisplay(playerElement.duration);
+        }
+    });
+
+    function formatTimeDisplay(secs) {
+        let m = Math.floor(secs / 60);
+        let s = Math.floor(secs % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function processarMoverBarra(clientObjetoX, salvarNoVideo = false) {
+        const rect = progressContainer.getBoundingClientRect();
+        let posicaoX = clientObjetoX - rect.left;
+        
+        if (posicaoX < 0) posicaoX = 0;
+        if (posicaoX > rect.width) posicaoX = rect.width;
+        
+        const novaPorcentagem = (posicaoX / rect.width) * 100;
+        barFill.style.width = `${novaPorcentagem}%`;
+        barHandle.style.left = `${novaPorcentagem}%`;
+        
+        if (!isNaN(playerElement.duration)) {
+            tempoTemporarioArrasto = (novaPorcentagem / 100) * playerElement.duration;
+            timeCurrent.innerText = formatTimeDisplay(tempoTemporarioArrasto);
+            
+            if (salvarNoVideo) {
+                playerElement.currentTime = tempoTemporarioArrasto;
+            }
+        }
+    }
+
+    progressContainer.addEventListener('click', (e) => {
+        if (TYPE_PLAYER_ATUAL !== 'shpw') return;
+        processarMoverBarra(e.clientX, true);
+        resetarTimerControles();
+    });
+
+    progressContainer.addEventListener('touchstart', (e) => {
+        if (TYPE_PLAYER_ATUAL !== 'shpw') return;
+        isDragging = true;
+        resetarTimerControles();
+        processarMoverBarra(e.touches[0].clientX, false);
+    });
+
+    progressContainer.addEventListener('touchmove', (e) => {
+        if (TYPE_PLAYER_ATUAL !== 'shpw' || !isDragging) return;
+        resetarTimerControles();
+        processarMoverBarra(e.touches[0].clientX, false);
+    });
+
+    window.addEventListener('touchend', () => {
+        if (isDragging && TYPE_PLAYER_ATUAL === 'shpw') {
+            playerElement.currentTime = tempoTemporarioArrasto;
+        }
+        isDragging = false;
+    });
+
+    function toggleFullscreenCustom() {
+        if (TYPE_PLAYER_ATUAL !== 'shpw') return;
+        
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            if (videoContainer.requestFullscreen) {
+                videoContainer.requestFullscreen();
+            } else if (videoContainer.webkitRequestFullscreen) {
+                videoContainer.webkitRequestFullscreen();
+            }
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            }
+        }
+        resetarTimerControles();
+    }
+
+    function resetarTimerControles() {
+        if (TYPE_PLAYER_ATUAL !== 'shpw') return;
+        
+        customControlsBar.classList.remove('escondido');
+        clearTimeout(timerControles);
+
+        if (!playerElement.paused) {
+            timerControles = setTimeout(() => {
+                customControlsBar.classList.add('escondido');
+            }, 3000);
+        }
+    }
+  </script>
+</body>
+</html>>
